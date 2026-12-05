@@ -7,7 +7,7 @@ Family 表示有序宇宙 `[0,n)` 的有限子集的集合。0 表示空族，1 
 
 ## 构建与所有权
 
-所有 Family 不可变、无全局 manager 身份。组合时两个输入导入本次临时 Engine，
+所有 Family 不可变、无全局 manager 身份。0.1.2 将存储字段标为私有，防止包外调用者直接修改节点数组。组合时两个输入导入本次临时 Engine，
 通过唯一表重建节点；操作结束只保留从结果根可达的节点，并维持子先于父的编号。
 构造或预算失败不修改输入。GraphData 导入和导出均不共享可修改的数组。
 默认节点上限包含两个终端；工作步数包括导入、递推和最终压缩，因而节点很少的输出
@@ -42,6 +42,8 @@ occurrences 乘合根到节点的前缀路径数与高边后缀成员数，避�
 - `oracle_wbtest.mbt`：独立位掩码集合模型检查小宇宙全部族及选定族对；预期不复用图递推。
 - `boundaries_wbtest.mbt`：最大宇宙、预算失败原子性、非法预算、计数与负权溢出。
 - `exchange_wbtest.mbt`、`json_wbtest.mbt`：恶意图、序列化及数据所有权。
+- `json_decimal_wbtest.mbt`：独立精确有理数预期及十进制/指数边界。
+- `tests/public_api`、`scripts/check_public_boundary.py`：包外数组所有权与 JSON 精度回归、私有字段编译期负例。
 - 其他 `*_wbtest.mbt`：各公共能力、终端、次序、空输入和错误分支。
 - `examples/configurations`、`examples/coverage`、`examples/itemsets`：三个真实下游流程。
 - `.github/workflows/ci.yml`：固定编译器、四后端严格检查、构建、测试与示例；结果以对应提交 CI 为准。

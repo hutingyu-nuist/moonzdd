@@ -1,0 +1,3 @@
+import {
+  "hutingyu-nuist/moonzdd" @zdd,
+} for "wbtest"

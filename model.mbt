@@ -31,9 +31,9 @@ struct Node {
 /// Immutable family of subsets of the ordered universe [0, universe_size()).
 /// Internal node IDs never escape the value or depend on a global manager.
 pub struct Family {
-  universe : Int32
-  nodes : Array[Node]
-  root : Int32
+  priv universe : Int32
+  priv nodes : Array[Node]
+  priv root : Int32
 }
 
 ///|

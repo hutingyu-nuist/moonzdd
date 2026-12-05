@@ -21,3 +21,35 @@ test "JSON round trips and rejects unknown fields duplicate keys and fractional 
     )
   }
 }
+
+///|
+test "long decimal coefficients and exponents stay exact and bounded" {
+  let zeros = StringBuilder()
+  for _ in 0..<20000 {
+    zeros.write_string("0")
+  }
+  let padding = zeros.to_string()
+  let one = "1" + padding + "e-20000"
+  let graph = "{\"format\":" + one + ",\"universe\":0,\"root\":1,\"nodes\":[]}"
+  assert_eq(Family::from_json(graph).count(), 1UL)
+  for
+    token in [
+      "1." + padding + "1",
+      "0." + padding + "1",
+      "-0." + padding + "1",
+      "1e" + padding + "99999999999999999999999",
+    ] {
+    let invalid = "{\"format\":" +
+      token +
+      ",\"universe\":0,\"root\":1,\"nodes\":[]}"
+    assert_true(
+      try {
+        ignore(Family::from_json(invalid))
+        false
+      } catch {
+        Invalid(_) => true
+        _ => false
+      },
+    )
+  }
+}

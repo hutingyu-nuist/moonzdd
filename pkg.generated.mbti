@@ -19,9 +19,7 @@ pub(all) struct Enumeration {
 }
 
 pub struct Family {
-  universe : Int32
-  nodes : Array[Node]
-  root : Int32
+  // private fields
 }
 pub fn Family::cardinality(Self, Int32, Int32, limits? : Limits) -> Self raise ZddError
 pub fn Family::cardinality_spectrum(Self) -> Array[UInt64] raise ZddError
