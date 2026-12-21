@@ -53,3 +53,33 @@ test "long decimal coefficients and exponents stay exact and bounded" {
     )
   }
 }
+
+///|
+test "JSON depth counts only containers, not brackets in strings" {
+  check_graph_depth("[[[[[[[[0]]]]]]]]")
+  check_graph_depth("{\"k\":\"\\\"[[[[[[[[[[[[\"}")
+  assert_true(
+    try {
+      check_graph_depth("[[[[[[[[[0]]]]]]]]]")
+      false
+    } catch {
+      Invalid(_) => true
+      _ => false
+    },
+  )
+  for
+    text in [
+      "{\"format\":1,\"universe\":1,\"root\":1,\"nodes\":[[[[[[[[0]]]]]]]]}", "{\"format\":1,\"universe\":1,\"root\":1,\"nodes\":[]]",
+      "{\"format\":1,\"universe\":1,\"root\":1,\"nodes\":\"\\", "{\"format\":1,\"universe\":1,\"root\":1,\"r\\u006fot\":0,\"nodes\":[]}",
+    ] {
+    assert_true(
+      try {
+        ignore(Family::from_json(text))
+        false
+      } catch {
+        Invalid(_) => true
+        _ => false
+      },
+    )
+  }
+}

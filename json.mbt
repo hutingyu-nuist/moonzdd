@@ -1,13 +1,10 @@
 ///|
 /// Validate a token from an already syntax-checked JSON document in decimal,
 /// without rounding through Double. Indices refer to UTF-16 code units.
-fn graph_literal_integer(
-  text : String,
-  start : Int32,
-  end : Int32,
-) -> Int32 raise ZddError {
-  let negative = text[start] == '-'
-  let mut i = if negative { start + 1 } else { start }
+fn graph_literal_integer(text : String) -> Int32 raise ZddError {
+  let end = text.length()
+  let negative = text[0] == '-'
+  let mut i = if negative { 1 } else { 0 }
   let mut digits = 0
   let mut fractional_digits = 0
   let mut fractional = false
@@ -79,60 +76,39 @@ fn graph_literal_integer(
 }
 
 ///|
-/// The core parser validates grammar, escapes and nesting first. Its Double
-/// values lose fractional information, so additionally inspect every original
-/// number token, skipping quoted strings (including escaped quotes).
-fn validate_graph_number_tokens(text : String) -> Unit raise ZddError {
-  let mut i = 0
+fn check_graph_depth(text : String) -> Unit raise ZddError {
+  let mut depth = 0
   let mut quoted = false
-  while i < text.length() {
-    let c = text[i]
+  let mut offset = 0
+  while offset < text.length() {
+    let unit = text[offset]
     if quoted {
-      if c == '\\' {
-        i += 1
-      } else if c == '"' {
+      if unit == '\\' {
+        offset += 1
+      } else if unit == '"' {
         quoted = false
       }
-      i += 1
-    } else if c == '"' {
+    } else if unit == '"' {
       quoted = true
-      i += 1
-    } else if c == '-' || (c >= '0' && c <= '9') {
-      let start = i
-      i += 1
-      while i < text.length() {
-        let c = text[i]
-        if (c >= '0' && c <= '9') ||
-          c == '.' ||
-          c == 'e' ||
-          c == 'E' ||
-          c == '+' ||
-          c == '-' {
-          i += 1
-        } else {
-          break
-        }
+    } else if unit == '[' || unit == '{' {
+      depth += 1
+      if depth > 8 {
+        raise Invalid("graph JSON nesting exceeds eight levels")
       }
-      ignore(graph_literal_integer(text, start, i))
-    } else {
-      i += 1
+    } else if unit == ']' || unit == '}' {
+      depth -= 1
+      if depth < 0 {
+        raise Invalid("unexpected closing delimiter")
+      }
     }
+    offset += 1
   }
 }
 
 ///|
 fn graph_integer(value : Json) -> Int32 raise ZddError {
   match value {
-    Number(number, ..) => {
-      if number < 0.0 || number > 2147483647.0 {
-        raise Invalid("graph integer outside range")
-      }
-      let integer = number.to_int()
-      if integer.to_double() != number {
-        raise Invalid("graph integer must be integral")
-      }
-      integer
-    }
+    Number(_, repr=Some(text)) => graph_literal_integer(text)
     _ => raise Invalid("graph integer expected")
   }
 }
@@ -160,14 +136,14 @@ pub fn Family::from_json(
   if text.length() > 4000000 {
     raise BudgetExceeded
   }
+  check_graph_depth(text)
   let document = @json.parse(
     text[:],
-    max_nesting_depth=8,
+    preserve_number_repr=true,
     reject_duplicate_keys=true,
   ) catch {
     _ => raise Invalid("invalid graph JSON")
   }
-  validate_graph_number_tokens(text)
   let fields = match document {
     Object(fields) => fields
     _ => raise Invalid("graph JSON must be an object")

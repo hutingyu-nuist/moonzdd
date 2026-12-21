@@ -502,7 +502,7 @@ test "decimal tokens agree with independent exact rational arithmetic" {
   ]
   for entry in cases {
     let (text, expected) = entry
-    let actual = Some(graph_literal_integer(text, 0, text.length())) catch {
+    let actual = Some(graph_literal_integer(text)) catch {
       Invalid(_) => None
       _ => fail("unexpected error")
     }

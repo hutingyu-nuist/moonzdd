@@ -104,3 +104,31 @@ test "exact equivalent decimal forms preserve the public graph" {
     )
   }
 }
+
+///|
+test "imported coverage graph yields exactly the intended test plans" {
+  let prefix = "{\"format\":1,\"universe\":4,\"root\":7,\"nodes\":[[3,0,1],[2,0,2],[2,0,1],[1,3,4],[1,0,1],["
+  let suffix = ",5,6]]}"
+  let edges = @zdd.Family::from_json(prefix + "-0.00e99" + suffix)
+  let exported = edges.to_graph()
+  exported.nodes.clear()
+  let suites = edges.transversals()
+  assert_eq(suites.count(), 3UL)
+  for plan in [[0, 2], [1, 2], [1, 3]] {
+    assert_true(suites.contains(plan))
+  }
+  let best = suites.minimum_weight([5L, 2L, 4L, 1L]).unwrap()
+  assert_eq(best.elements, [1, 3])
+  assert_eq(best.weight, 3L)
+  for token in ["1e-400", "-1e-400", "0.00000000000000000000001"] {
+    assert_true(
+      try {
+        ignore(@zdd.Family::from_json(prefix + token + suffix))
+        false
+      } catch {
+        @zdd.Invalid(_) => true
+        _ => false
+      },
+    )
+  }
+}
