@@ -1,6 +1,6 @@
 # MoonZDD
 
-MoonZDD 是纯 MoonBit 实现的零抑制决策图（ZDD）库，用来表示和计算有限的**集合族**，也就是“集合的集合”。模块为 `hutingyu-nuist/moonzdd@0.1.5`，许可证为 MIT。
+MoonZDD 是纯 MoonBit 实现的零抑制决策图（ZDD）库，用来表示和计算有限的**集合族**，也就是“集合的集合”。模块为 `hutingyu-nuist/moonzdd@0.1.6`，许可证为 MIT。
 
 配置集成工具可组合不同组件方案并筛选成本；测试工具可从覆盖关系计算按包含关系极小的测试组合；稀疏项集工具可进行投影、频数统计、分页和压缩图交换。输入模型统一为整数项号，库不绑定网站、设备或特定业务规则。
 
@@ -14,6 +14,8 @@ MoonZDD 是纯 MoonBit 实现的零抑制决策图（ZDD）库，用来表示和
 - 二元运算要求宇宙大小相同。稀疏表示不保证总能压缩：某些集合族仍需指数级空间。
 
 ## 升级说明
+
+0.1.6 修复部分紧凑集合族在极小、极大与包含排除运算中因中间图膨胀而过早耗尽预算的问题。公共接口、遍历次序和默认预算均未改变。
 
 0.1.5 改进命中集求解和批量筛选，不改变公共函数签名。覆盖示例在方案数超出 UInt64 时仍计算最低费用；项集示例的 `page` 输出改名为 `containing_2_page`，与 `selected` 区分。
 
@@ -34,7 +36,7 @@ MoonZDD 是纯 MoonBit 实现的零抑制决策图（ZDD）库，用来表示和
 在自己的 MoonBit 模块中添加精确版本依赖：
 
 ```sh
-moon add hutingyu-nuist/moonzdd@0.1.5
+moon add hutingyu-nuist/moonzdd@0.1.6
 ```
 
 在使用处的 `moon.pkg` 导入：
@@ -145,7 +147,7 @@ moon test --target js --deny-warn
 moon test --target native --deny-warn
 ```
 
-[CI](https://github.com/hutingyu-nuist/moonzdd/blob/v0.1.5/.github/workflows/ci.yml) 在四后端分别检查、构建、运行全部测试和三个示例，并检查公开接口、格式以及从本文提取的最小消费者示例。测试包含终端、排序、预算、溢出、恶意图和 JSON；独立位掩码真值表覆盖三项宇宙全部 256 个集合族，以及 4096 对族的代数／乘积／包含关系。它不复用 ZDD 递推来生成预期结果，也不是仅做自有格式往返。
+[CI](https://github.com/hutingyu-nuist/moonzdd/blob/v0.1.6/.github/workflows/ci.yml) 在四后端分别检查、构建、运行全部测试和三个示例，并检查公开接口、格式以及从本文提取的最小消费者示例。测试包含终端、排序、预算、溢出、恶意图和 JSON；独立位掩码真值表覆盖三项宇宙全部 256 个集合族，以及 4096 对族的代数／乘积／包含关系。它不复用 ZDD 递推来生成预期结果，也不是仅做自有格式往返。
 
 实测压缩例：80 项的 powerset 含 80 个非终端节点；63 项 powerset 的 count 为 `9223372036854775808`，64 项会报告 `CountOverflow`。这些是结构及整数边界结果，不是对其他库的速度比较，也不保证实际业务数据的压缩比。
 
