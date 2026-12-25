@@ -21,7 +21,7 @@ pub fn Limits::default() -> Limits {
 }
 
 ///|
-struct Node {
+priv struct Node {
   variable : Int32
   low : Int32
   high : Int32
@@ -30,10 +30,10 @@ struct Node {
 ///|
 /// Immutable family of subsets of the ordered universe [0, universe_size()).
 /// Internal node IDs never escape the value or depend on a global manager.
-pub struct Family {
-  priv universe : Int32
-  priv nodes : Array[Node]
-  priv root : Int32
+struct Family {
+  universe : Int32
+  nodes : Array[Node]
+  root : Int32
 }
 
 ///|

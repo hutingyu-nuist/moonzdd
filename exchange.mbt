@@ -85,5 +85,19 @@ pub fn Family::from_graph(
   if reachable != data.nodes.length() {
     raise Invalid("unreachable nodes are forbidden")
   }
-  e.finish(data.root)
+  let canonical = e.finish(data.root)
+  // Low-first numbering can turn a frequently referenced short ID into a
+  // six-digit ID. Keep the already validated child-first numbering if needed
+  // for exchange. The engine owns its nodes; no caller array is retained.
+  if !canonical.json_fits(true, GraphTextLimit) {
+    let original : Family = {
+      universe: data.universe,
+      root: data.root,
+      nodes: e.nodes,
+    }
+    if original.json_fits(true, GraphTextLimit) {
+      return original
+    }
+  }
+  canonical
 }

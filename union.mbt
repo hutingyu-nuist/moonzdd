@@ -57,16 +57,38 @@ pub fn Family::from_sets(
   limits~ : Limits = Limits::default(),
 ) -> Family raise ZddError {
   let e = engine(universe, limits)
-  let cache = Map([])
-  let mut root = 0
+  // Validate before allocating scratch space. Sort references, never caller data.
   for subset in members {
     e.tick()
     check_set(universe, subset)
-    let mut singleton = 1
-    for i = subset.length() - 1; i >= 0; i = i - 1 {
-      singleton = e.make(subset[i], 0, singleton)
+    for _ in subset {
+      e.tick()
     }
-    root = e.union_nodes(root, singleton, cache)
   }
-  e.finish(root)
+  let rows = members.copy()
+  // Array comparison is length-first; only lexical order groups prefixes.
+  rows.sort_by((a, b) => a.lexical_compare(b))
+  // Each range shares a prefix of `depth` items. A terminal prefix contributes
+  // the empty suffix once. Build sibling groups backwards to attach low edges
+  // directly, avoiding the dead intermediate nodes of incremental unions.
+  fn build(start : Int32, end : Int32, depth : Int32) -> Int32 raise ZddError {
+    let mut first = start
+    while first < end && rows[first].length() == depth {
+      first += 1
+    }
+    let mut low = if first > start { 1 } else { 0 }
+    let mut stop = end
+    while stop > first {
+      let variable = rows[stop - 1][depth]
+      let mut begin = stop - 1
+      while begin > first && rows[begin - 1][depth] == variable {
+        begin -= 1
+      }
+      let high = build(begin, stop, depth + 1)
+      low = e.make(variable, low, high)
+      stop = begin
+    }
+    low
+  }
+  e.finish(build(0, rows.length(), 0))
 }

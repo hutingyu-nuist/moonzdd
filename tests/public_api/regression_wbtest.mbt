@@ -132,3 +132,22 @@ test "imported coverage graph yields exactly the intended test plans" {
     )
   }
 }
+
+///|
+test "long decimal cancellation preserves the actual selected test and fee" {
+  for n in [99998, 99999, 100000, 100001] {
+    let token = "0." + "0".repeat(n) + "1e\{n+2}"
+    let text = "{\"format\":1,\"universe\":11,\"root\":2,\"nodes\":[[" +
+      token +
+      ",0,1]]}"
+    let graph = @zdd.Family::from_json(text)
+    assert_true(graph.contains([10]))
+    let suites = graph.transversals()
+    assert_eq(suites.count(), 1UL)
+    let best = suites
+      .minimum_weight([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L])
+      .unwrap()
+    assert_eq(best.elements, [10])
+    assert_eq(best.weight, 11L)
+  }
+}

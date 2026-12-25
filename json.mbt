@@ -45,7 +45,7 @@ fn graph_literal_integer(text : String) -> Int32 raise ZddError {
     while i < end {
       // The whole input is at most 4,000,000 code units. Larger exponents
       // have the same range/integrality outcome; saturating prevents overflow.
-      exponent = (exponent * 10 + text[i].to_int() - 48).min(4000001)
+      exponent = (exponent * 10 + text[i].to_int() - 48).min(GraphTextLimit + 1)
       i += 1
     }
   }
@@ -133,7 +133,7 @@ pub fn Family::from_json(
 ) -> Family raise ZddError {
   // Validate budgets before parsing; input text is bounded independently of node count.
   ignore(engine(0, limits))
-  if text.length() > 4000000 {
+  if text.length() > GraphTextLimit {
     raise BudgetExceeded
   }
   check_graph_depth(text)
@@ -180,19 +180,104 @@ pub fn Family::from_json(
 }
 
 ///|
-/// Deterministic JSON, contains no external references or executable expressions.
-pub fn Family::to_json(self : Family) -> String {
+const GraphTextLimit = 4000000
+
+///|
+// IDs are nonnegative and at most six digits. In a near-limit document
+// 100000 may have arrived as 1e5; expanding all such tokens can exceed v1.
+fn wire_id(id : Int32, compact : Bool) -> String {
+  if !compact || id == 0 || id % 1000 != 0 {
+    return id.to_string()
+  }
+  let mut coefficient = id / 1000
+  let mut exponent = 3
+  while coefficient % 10 == 0 {
+    coefficient /= 10
+    exponent += 1
+  }
+  "\{coefficient}e\{exponent}"
+}
+
+///|
+// Count without building strings for every edge during the preflight.
+fn wire_width(id : Int32, compact : Bool) -> Int32 {
+  let mut n = id
+  let mut width = 1
+  if compact && n > 0 && n % 1000 == 0 {
+    // One exponent marker and one exponent digit (IDs are below 1,000,000).
+    width += 2
+    while n % 10 == 0 {
+      n /= 10
+    }
+  }
+  while n >= 10 {
+    width += 1
+    n /= 10
+  }
+  width
+}
+
+///|
+fn Family::json_header(self : Family, compact : Bool) -> String {
+  "{\"format\":1,\"universe\":\{self.universe},\"root\":\{wire_id(self.root, compact)},\"nodes\":["
+}
+
+///|
+// Count exactly before allocating the output. The limit includes brackets,
+// commas and the header, not just the node table.
+fn Family::json_fits(self : Family, compact : Bool, limit : Int32) -> Bool {
+  let n = self.nodes.length() - 2
+  // Header and closing brackets <= 64, each row plus separator <= 20.
+  if 64 + 20 * n <= limit {
+    return true
+  }
+  let mut size = self.json_header(compact).length() + 2
+  for id in 2..<self.nodes.length() {
+    let node = self.nodes[id]
+    if id != 2 {
+      size += 1
+    }
+    size += 4 +
+      wire_width(node.variable, false) +
+      wire_width(node.low, compact) +
+      wire_width(node.high, compact)
+    if size > limit {
+      return false
+    }
+  }
+  size <= limit
+}
+
+///|
+fn Family::write_json(self : Family, compact : Bool) -> String {
   let output = StringBuilder()
-  output.write_string(
-    "{\"format\":1,\"universe\":\{self.universe},\"root\":\{self.root},\"nodes\":[",
-  )
+  output.write_string(self.json_header(compact))
   for id in 2..<self.nodes.length() {
     if id != 2 {
       output.write_string(",")
     }
     let node = self.nodes[id]
-    output.write_string("[\{node.variable},\{node.low},\{node.high}]")
+    output.write_string(
+      "[\{node.variable},\{wire_id(node.low, compact)},\{wire_id(node.high, compact)}]",
+    )
   }
   output.write_string("]}")
   output.to_string()
+}
+
+///|
+/// Unbounded rendering for compatibility. Prefer to_json_checked for storage.
+pub fn Family::to_json(self : Family) -> String {
+  self.write_json(!self.json_fits(false, GraphTextLimit))
+}
+
+///|
+/// Serialize for v1 exchange, or fail before producing an oversized document.
+/// Reading the document also requires sufficient node and step budgets.
+pub fn Family::to_json_checked(self : Family) -> String raise ZddError {
+  let compact = !self.json_fits(false, GraphTextLimit)
+  if compact && !self.json_fits(true, GraphTextLimit) {
+    raise BudgetExceeded
+  }
+  self.write_json(compact)
 }

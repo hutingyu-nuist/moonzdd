@@ -83,3 +83,23 @@ test "JSON depth counts only containers, not brackets in strings" {
     )
   }
 }
+
+///|
+test "bounded JSON counts every delimiter and shortest integral ID" {
+  for f in [Family::empty(0), Family::unit(256), Family::choose(100, 50)] {
+    for compact in [false, true] {
+      let text = f.write_json(compact)
+      assert_true(f.json_fits(compact, text.length()))
+      assert_false(f.json_fits(compact, text.length() - 1))
+      assert_true(Family::from_json(text).equivalent(f))
+    }
+    assert_eq(f.to_json_checked(), f.to_json())
+  }
+  for id in [0, 1, 999, 1000, 101000, 100000, 999999] {
+    assert_eq(graph_literal_integer(wire_id(id, true)), id)
+    for compact in [true, false] {
+      assert_eq(wire_width(id, compact), wire_id(id, compact).length())
+    }
+  }
+  assert_eq(wire_id(100000, true), "1e5")
+}

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "hutingyu-nuist/moonzdd"
 
 // Values
@@ -18,9 +18,7 @@ pub(all) struct Enumeration {
   complete : Bool
 }
 
-pub struct Family {
-  // private fields
-}
+type Family
 pub fn Family::cardinality(Self, Int32, Int32, limits? : Limits) -> Self raise ZddError
 pub fn Family::cardinality_spectrum(Self) -> Array[UInt64] raise ZddError
 pub fn Family::choose(Int32, Int32, limits? : Limits) -> Self raise ZddError
@@ -68,6 +66,7 @@ pub fn Family::symmetric_difference(Self, Self, limits? : Limits) -> Self raise 
 pub fn Family::to_dot(Self, max_nodes? : Int32) -> String raise ZddError
 pub fn Family::to_graph(Self) -> GraphData
 pub fn Family::to_json(Self) -> String
+pub fn Family::to_json_checked(Self) -> String raise ZddError
 pub fn Family::toggle(Self, Int32, limits? : Limits) -> Self raise ZddError
 pub fn Family::transversals(Self, limits? : Limits) -> Self raise ZddError
 pub fn Family::union(Self, Self, limits? : Limits) -> Self raise ZddError
@@ -90,8 +89,6 @@ pub(all) struct Limits {
   steps : Int32
 }
 pub fn Limits::default() -> Self
-
-type Node
 
 pub(all) struct NodeRecord {
   variable : Int32

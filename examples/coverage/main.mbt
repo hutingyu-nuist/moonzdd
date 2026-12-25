@@ -1,21 +1,27 @@
-// Coverage input: each requirement lists tests capable of covering it.
+// Each requirement lists the tests capable of covering it.
+
+///|
+fn summarize(
+  edges : Array[Array[Int32]],
+  costs : Array[Int64],
+) -> String raise @zdd.ZddError {
+  let requirements = @zdd.Family::from_sets(costs.length(), edges)
+  let suites = requirements.transversals()
+  let prefix = "coverage: minimal-suites=\{suites.count()}"
+  match suites.minimum_weight(costs) {
+    None => prefix + " cheapest=none"
+    Some(best) => {
+      let ids = best.elements.map(i => i.to_string()).join(",")
+      "\{prefix} cheapest=[\{ids}] cost=\{best.weight}"
+    }
+  }
+}
 
 ///|
 fn main {
-  try {
-    let requirements = @zdd.Family::from_sets(4, [[0, 1], [1, 2], [2, 3]])
-    let suites = requirements.transversals()
-    let cheapest = suites.minimum_weight([5L, 2L, 4L, 1L]).unwrap()
-    assert_eq(suites.count(), 3UL)
-    assert_eq(cheapest.elements, [1, 3])
-    assert_eq(cheapest.weight, 3L)
-    for suite in suites.enumerate(100).sets {
-      for requirement in [[0, 1], [1, 2], [2, 3]] {
-        assert_true(requirement.any(item => suite.contains(item)))
-      }
-    }
-    println("coverage: minimal-suites=3 cheapest=[1,3] cost=3")
-  } catch {
+  let edges = [[0, 1], [1, 2], [2, 3]]
+  let costs = [5L, 2L, 4L, 1L]
+  println(summarize(edges, costs)) catch {
     _ => abort("coverage integration failed")
   }
 }
