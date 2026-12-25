@@ -26,10 +26,22 @@ with tempfile.TemporaryDirectory(prefix="moonzdd-readme-") as directory:
         (consumer / name).write_text(text + "\n", encoding="utf-8")
     flags = ["--target", "wasm-gc", "--deny-warn"]
     subprocess.run(["moon", "check", *flags], cwd=consumer, check=True, timeout=120)
-    result = subprocess.run(
-        ["moon", "run", ".", *flags], cwd=consumer, check=True, timeout=120,
-        stdout=subprocess.PIPE, encoding="utf-8",
-    )
-    if result.stdout.strip() != "minimal suites=3, cheapest=[1,3], cost=3":
-        raise SystemExit("README example returned an unexpected execution plan")
-    print(result.stdout.strip())
+
+    def verify(source, expected):
+        (consumer / "main.mbt").write_text(source + "\n", encoding="utf-8")
+        result = subprocess.run(
+            ["moon", "run", ".", *flags], cwd=consumer, check=True, timeout=120,
+            stdout=subprocess.PIPE, encoding="utf-8",
+        )
+        if result.stdout.strip() != expected:
+            raise SystemExit("README example returned an unexpected execution plan")
+        print(result.stdout.strip())
+
+    verify(main, "minimal suites=3, cheapest=[1,3], cost=3")
+    # Exercise the documented count boundary without changing the algorithm.
+    pairs = [[2 * i, 2 * i + 1] for i in range(64)]
+    prices = "[" + ", ".join(["1L", "2L"] * 64) + "]"
+    large = main.replace("4, [[0, 1], [1, 2], [2, 3]]", f"128, {pairs}")
+    large = large.replace("[5L, 2L, 4L, 1L]", prices)
+    even_ids = ",".join(map(str, range(0, 128, 2)))
+    verify(large, f"minimal suites=overflow, cheapest=[{even_ids}], cost=64")

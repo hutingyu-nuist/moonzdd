@@ -39,18 +39,49 @@ pub fn Family::restrict(
 ) -> Family raise ZddError {
   check_set(self.universe, required)
   check_set(self.universe, forbidden)
+  let must = Array::make(self.universe, false)
+  let banned = Array::make(self.universe, false)
   for item in required {
-    if forbidden.contains(item) {
-      raise Invalid("contradictory item restrictions")
-    }
-  }
-  let e = engine(self.universe, limits)
-  let mut root = e.load(self)
-  for item in required {
-    root = e.element_nodes(root, item, 2, Map([]))
+    must[item] = true
   }
   for item in forbidden {
-    root = e.element_nodes(root, item, 0, Map([]))
+    if must[item] {
+      raise Invalid("contradictory item restrictions")
+    }
+    banned[item] = true
   }
-  e.finish(root)
+  let prefix = Array::make(self.universe + 1, 0)
+  for i in 0..<self.universe {
+    prefix[i + 1] = prefix[i] + (if must[i] { 1 } else { 0 })
+  }
+  let e = engine(self.universe, limits)
+  let memo : Map[Int32, Int32] = Map([])
+  fn visit(id : Int32, start : Int32) -> Int32 raise ZddError {
+    e.tick()
+    if id == 0 {
+      return 0
+    }
+    let node = self.nodes[id]
+    let v = node.variable
+    // Check the incoming gap *before* sharing a suffix. Skipped items are
+    // absent, including all trailing items on the way to the unit terminal.
+    if prefix[start] != prefix[v] {
+      return 0
+    }
+    if id == 1 {
+      return 1
+    }
+    if memo.get(id) is Some(found) {
+      return found
+    }
+    let low = if must[v] { 0 } else { visit(node.low, v + 1) }
+    let result = if banned[v] {
+      low
+    } else {
+      e.make(v, low, visit(node.high, v + 1))
+    }
+    memo[id] = result
+    result
+  }
+  e.finish(visit(self.root, 0))
 }

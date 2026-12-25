@@ -21,7 +21,7 @@ fn summarize(rows : Array[Array[Int32]]) -> String raise @zdd.ZddError {
   let offset = if matching.is_empty() { 0UL } else { 1UL }
   let page = matching.page(offset, 2)
   let sets = "[" + page.sets.map(format_row).join(",") + "]"
-  "itemsets: projected=\{imported.count()} occurrences=[\{frequencies}] selected=\{first} page=\{sets}"
+  "itemsets: projected=\{imported.count()} occurrences=[\{frequencies}] selected=\{first} containing_2_page=\{sets}"
 }
 
 ///|
