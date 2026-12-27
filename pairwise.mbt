@@ -20,7 +20,8 @@ fn Engine::pairwise_nodes(
   if right == 1 {
     return if subtract { left } else { 1 }
   }
-  let key = (left, right)
+  // Both IDs belong to this engine. Only meet is commutative.
+  let key = if subtract || left < right { (left, right) } else { (right, left) }
   if cache.get(key) is Some(found) {
     return found
   }
